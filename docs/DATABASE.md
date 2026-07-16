@@ -12,8 +12,9 @@ Set `AI_RESET_DATABASE_PATH` to choose the file location:
 AI_RESET_DATABASE_PATH=./data/ai-reset.db
 ```
 
-The Docker image defaults to `/data/ai-reset.db`. `compose.yaml` mounts the host's
-`./data` directory at `/data`, so the database survives container replacement.
+The Docker image defaults to `/data/ai-reset.db`. The documented `docker run`
+command mounts the host's `./data` directory at `/data`, so the database survives
+container replacement.
 
 SQLite also creates `ai-reset.db-wal` and `ai-reset.db-shm` beside the main file
 while the application is running. Always mount or back up the whole directory,

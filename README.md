@@ -88,6 +88,7 @@ See [docs/DATABASE.md](docs/DATABASE.md) for the schema and audit queries.
 Copy `.env.example` to `.env.local` and configure:
 
 - `AI_RESET_SITE_URL`: the public site origin, without a trailing slash;
+- `AI_RESET_PORT`: host port used by Docker; defaults to `30040`;
 - `AI_RESET_TOKEN_SECRET`: a random secret containing at least 32 characters;
 - `RESEND_API_KEY`: a Resend API key with full access to email and contacts;
 - `AI_RESET_FROM_EMAIL`: a sender on a domain verified in Resend;
@@ -108,12 +109,31 @@ submission returns a configuration error until the required environment variable
 Copy `.env.example` to `.env`, set the required secrets, and run:
 
 ```bash
-docker compose up --build -d
+AI_RESET_PORT=30040
+
+docker build \
+  --build-arg AI_RESET_SITE_URL=https://your-domain.example \
+  -t ai-reset:latest .
+
+mkdir -p data
+docker run --rm --user root \
+  -v "$(pwd)/data:/data" \
+  ai-reset:latest chown -R 1001:1001 /data
+
+docker run -d \
+  --name ai-reset \
+  --restart unless-stopped \
+  --env-file .env \
+  -e AI_RESET_DATABASE_PATH=/data/ai-reset.db \
+  -p "${AI_RESET_PORT}:3000" \
+  -v "$(pwd)/data:/data" \
+  ai-reset:latest
 ```
 
-The included Compose configuration mounts `./data:/data`. Keep that directory
-when updating or replacing the container; it contains the SQLite database and WAL
-files. The application listens on port `3000`.
+The application only needs this one container. Keep the bind-mounted `./data`
+directory when updating or replacing it; the directory contains the SQLite
+database and WAL files. The container listens on port `3000`; the host port is
+configured with `AI_RESET_PORT` and defaults to `30040`.
 
 To back up the database, do not copy the files directly while the app is
 running — WAL mode can leave the copy inconsistent. Use SQLite's online backup
@@ -150,6 +170,7 @@ make deploy-ci
 ```
 
 Set `DEPLOY_PATH` to the checkout path used above. The server must have GitHub
-read access, Docker with the Compose plugin, and GNU Make installed. Deployments
-keep the SQLite database in `./data`, wait for the new container to become
-healthy, and print container logs if startup fails.
+read access, Docker, and GNU Make installed. Deployments build and replace the
+single `ai-reset` container, keep the SQLite database in `./data`, and wait for
+the new container to become healthy. If startup fails, the deployment prints
+the container logs and restores the previous container.

@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ai-reset-dev",
+      "runtimeExecutable": "zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.nvm/versions/node/v22.22.2/bin:$PATH\" && pnpm dev"
+      ],
+      "port": 3000,
+      "autoPort": true
+    },
+    {
+      "name": "ai-reset-prod",
+      "runtimeExecutable": "zsh",
+      "runtimeArgs": [
+        "-c",
+        "rm -rf .next/standalone/public .next/standalone/.next/static && cp -r public .next/standalone/public && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/static && export AI_RESET_TOKEN_SECRET='local-test-secret-0123456789abcdefghijklmn' && export AI_RESET_SITE_URL=\"http://localhost:${PORT:-3100}\" && exec \"$HOME/.nvm/versions/node/v22.22.2/bin/node\" .next/standalone/server.js"
+      ],
+      "port": 3100,
+      "autoPort": true
+    }
+  ]
+}

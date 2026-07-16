@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 54" width="216" height="216">
+  <title>AI Reset</title>
+  <!-- hard offset shadow -->
+  <rect x="7.5" y="7.5" width="45" height="45" fill="#000000"/>
+  <!-- badge -->
+  <rect x="1.5" y="1.5" width="45" height="45" fill="#f7c548" stroke="#000000" stroke-width="3"/>
+  <!-- reset loop -->
+  <g transform="rotate(12 24 24)">
+    <path d="M 34.83 17.75 A 12.5 12.5 0 1 1 24 11.5" fill="none" stroke="#000000" stroke-width="4.4" stroke-linecap="square"/>
+    <polygon points="21.8,6.4 30.5,11.5 21.8,16.6" fill="#000000"/>
+  </g>
+  <!-- quota bolt -->
+  <path d="M 26.6 15.5 L 18.5 26.1 L 23 26.1 L 21.4 32.5 L 29.5 21.9 L 25 21.9 Z"
+        fill="#ff8fd4" stroke="#000000" stroke-width="2" stroke-linejoin="miter"/>
+</svg>

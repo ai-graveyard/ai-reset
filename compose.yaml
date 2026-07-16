@@ -1,0 +1,18 @@
+services:
+  ai-reset:
+    build:
+      context: .
+      args:
+        AI_RESET_SITE_URL: ${AI_RESET_SITE_URL}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      AI_RESET_SITE_URL: ${AI_RESET_SITE_URL}
+      AI_RESET_TOKEN_SECRET: ${AI_RESET_TOKEN_SECRET}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      AI_RESET_FROM_EMAIL: ${AI_RESET_FROM_EMAIL}
+      RESEND_SEGMENT_ID: ${RESEND_SEGMENT_ID:-}
+      AI_RESET_DATABASE_PATH: /data/ai-reset.db
+    volumes:
+      - ./data:/data

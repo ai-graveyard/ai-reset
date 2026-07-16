@@ -1,5 +1,9 @@
 # AI Reset Product Plan
 
+[Live preview](https://ai-reset.v2ai.org/) ·
+[Source repository](https://github.com/ai-graveyard/ai-reset) ·
+[MIT License](../LICENSE)
+
 ## 1. Problem
 
 Subscription products such as Codex and Claude Code sometimes grant users unexpected value outside their normal quota cycle:
@@ -435,4 +439,3 @@ The product should optimize precision before volume. A quiet service that only s
 4. Test the classifier against `RESET_NOW`, `TEMPORARY_INCREASE`, `LIMIT_POLICY_CHANGE`, and `RUMOR` examples.
 5. Choose X API access and an email provider based on expected cost.
 6. Implement a review-first MVP before enabling any automatic email sends.
-

@@ -71,6 +71,9 @@ html {
 }
 
 body {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
   margin: 0;
   background-color: var(--paper);
   background-image:
@@ -101,7 +104,7 @@ a {
 }
 
 main {
-  min-height: 100vh;
+  flex: 1;
 }
 
 .site-nav {
@@ -768,7 +771,7 @@ main {
   line-height: 1.5;
 }
 
-footer {
+.site-footer {
   display: flex;
   min-height: 82px;
   align-items: center;
@@ -782,6 +785,20 @@ footer {
   font-weight: 900;
   letter-spacing: 0.09em;
   transition: background-color 150ms linear, border-color 150ms linear, color 150ms linear;
+}
+
+.site-footer a {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.site-footer a:hover {
+  color: var(--pink);
+}
+
+.site-footer a:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 4px;
 }
 
 .history-block {
@@ -1119,7 +1136,6 @@ footer {
 .result-page {
   position: relative;
   display: grid;
-  min-height: 100vh;
   place-items: center;
   padding: 80px 24px;
 }
@@ -1360,7 +1376,7 @@ footer {
 [data-language="zh"] .confidence,
 [data-language="zh"] .signal-type,
 [data-language="zh"] .signal-footer,
-[data-language="zh"] footer,
+[data-language="zh"] .site-footer,
 [data-language="zh"] .result-card a,
 [data-language="zh"] .result-action button,
 [data-language="zh"] .result-card .result-message {
@@ -1459,7 +1475,7 @@ footer {
   line-height: 1.65;
 }
 
-[data-language="zh"] footer {
+[data-language="zh"] .site-footer {
   font-size: 11px;
   letter-spacing: 0.025em;
   line-height: 1.35;
@@ -1697,7 +1713,7 @@ footer {
     border-bottom: 0;
   }
 
-  footer {
+  .site-footer {
     min-height: 122px;
     flex-direction: column;
     align-items: flex-start;

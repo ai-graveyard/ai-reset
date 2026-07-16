@@ -4,11 +4,28 @@
 
 <h1 align="center">AI Reset</h1>
 
+<p align="center">
+  <a href="https://ai-reset.v2ai.org/">Live preview</a> ·
+  <a href="https://github.com/ai-graveyard/ai-reset">Source code</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>
+
 > Never miss a free AI quota reset.
 
 AI Reset monitors public announcements about subscription quota resets, temporary usage increases, and limit-policy changes for AI coding products such as Codex and Claude Code. When an authoritative source confirms a useful quota event, subscribers receive an email alert.
 
 AI Reset does **not** log into user accounts, read private usage data, or predict each user's normal five-hour or weekly reset. It focuses on global events that are publicly announced by official accounts, product leaders, and official help centers.
+
+## Open source
+
+AI Reset is open source under the [MIT License](LICENSE). You may use, copy,
+modify, merge, publish, distribute, sublicense, and sell copies of the software,
+provided that the copyright notice and license text remain with substantial
+copies. The software is provided without warranty; the full license text is the
+authoritative source for these terms.
+
+- Source repository: [github.com/ai-graveyard/ai-reset](https://github.com/ai-graveyard/ai-reset)
+- Live preview: [ai-reset.v2ai.org](https://ai-reset.v2ai.org/)
 
 ## Product promise
 
@@ -112,7 +129,7 @@ Copy `.env.example` to `.env`, set the required secrets, and run:
 AI_RESET_PORT=30040
 
 docker build \
-  --build-arg AI_RESET_SITE_URL=https://your-domain.example \
+  --build-arg AI_RESET_SITE_URL=https://ai-reset.v2ai.org \
   -t ai-reset:latest .
 
 mkdir -p data

@@ -1,16 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SiteFooter } from "./site-footer";
 
 export const metadata: Metadata = {
   title: "AI Reset — Verified AI quota alerts",
   description:
     "Get an email when Codex or Claude Code resets or temporarily increases subscription usage limits.",
   metadataBase: new URL(process.env.AI_RESET_SITE_URL || "http://localhost:3000"),
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: "AI Reset — Never miss a free AI quota reset",
     description:
       "Verified email alerts for Codex and Claude Code quota resets and temporary usage increases.",
     type: "website",
+    url: "/",
   },
   twitter: {
     card: "summary_large_image",
@@ -36,7 +41,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

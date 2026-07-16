@@ -123,12 +123,6 @@ export default function Home() {
       </section>
 
       <HistorySection />
-
-      <footer>
-        <span>© 2026 AI RESET</span>
-        <span>Codex · Claude Code</span>
-        <span><LocalizedText en="PRECISION BEFORE VOLUME" zh="准确优先于数量" /></span>
-      </footer>
     </main>
   );
 }

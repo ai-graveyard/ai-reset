@@ -1,5 +1,9 @@
 # AI Reset database
 
+[Live preview](https://ai-reset.v2ai.org/) ·
+[Source repository](https://github.com/ai-graveyard/ai-reset) ·
+[MIT License](../LICENSE)
+
 AI Reset uses a single SQLite file. The application creates the parent directory,
 enables foreign keys and WAL mode, and applies pending migrations the first time a
 database-backed route is opened.

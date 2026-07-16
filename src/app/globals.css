@@ -1,23 +1,25 @@
 @import "./preflight.css";
 
 :root {
-  --black: #000000;
-  --cream: #f4efe4;
-  --paper: #f4efe4;
-  --surface: #fffaf0;
-  --pink: #ff8fd4;
-  --yellow: #f7c548;
-  --green: #25a66a;
-  --ink: #000000;
-  --muted: #37332f;
-  --line: #000000;
-  --panel: #f7c548;
-  --shadow: #000000;
-  --placeholder: #6f675f;
-  --on-ink: #fffaf0;
-  --accent: #ff8fd4;
-  --accent-halo: rgb(255 143 212 / 30%);
-  --green-halo: rgb(37 166 106 / 18%);
+  --black: #17131b;
+  --cream: #f6f0e6;
+  --paper: #fbf8f2;
+  --surface: #fffdf9;
+  --pink: #ff78c7;
+  --yellow: #ffd54a;
+  --green: #209e67;
+  --success: #7ee2a8;
+  --ink: #17131b;
+  --muted: #544d58;
+  --line: #17131b;
+  --panel: #ffd54a;
+  --shadow: #17131b;
+  --placeholder: #756d77;
+  --on-ink: #fffdf9;
+  --accent: #ff78c7;
+  --accent-halo: rgb(255 120 199 / 24%);
+  --green-halo: rgb(32 158 103 / 14%);
+  --grid-line: rgb(23 19 27 / 6%);
   --lower-surface: var(--surface);
   --lower-ink: var(--black);
   --lower-line: var(--black);
@@ -28,18 +30,29 @@
 }
 
 [data-theme="dark"] {
-  --paper: #171417;
-  --surface: #fff6e8;
-  --pink: #ff8fd4;
-  --yellow: #f7c548;
-  --ink: #000000;
-  --muted: #37332f;
-  --panel: #f7c548;
-  --placeholder: #756c64;
-  --accent: #ff8fd4;
+  --black: #0a0910;
+  --cream: #f5f1e8;
+  --paper: #0c0b10;
+  --surface: #1a171f;
+  --pink: #f06cbd;
+  --yellow: #f0c94f;
+  --green: #37b77d;
+  --success: #6fdaa1;
+  --ink: #f5f1e8;
+  --muted: #b9b0bd;
+  --line: #0a0910;
+  --panel: #f0c94f;
+  --shadow: #000000;
+  --placeholder: #655b45;
+  --on-ink: #0a0910;
+  --accent: #f06cbd;
+  --accent-halo: rgb(240 108 189 / 20%);
+  --green-halo: rgb(55 183 125 / 14%);
+  --grid-line: rgb(245 241 232 / 4.5%);
+  --surface-line: #514957;
   --lower-surface: var(--paper);
   --lower-ink: var(--cream);
-  --lower-line: var(--cream);
+  --lower-line: #3b3540;
   color-scheme: dark;
 }
 
@@ -53,6 +66,7 @@
 }
 
 html {
+  background: var(--paper);
   scroll-behavior: smooth;
 }
 
@@ -60,18 +74,12 @@ body {
   margin: 0;
   background-color: var(--paper);
   background-image:
-    linear-gradient(rgb(0 0 0 / 5%) 2px, transparent 2px),
-    linear-gradient(90deg, rgb(0 0 0 / 5%) 2px, transparent 2px);
+    linear-gradient(var(--grid-line) 2px, transparent 2px),
+    linear-gradient(90deg, var(--grid-line) 2px, transparent 2px);
   background-size: 36px 36px;
   color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
-  transition: background-color 150ms linear;
-}
-
-[data-theme="dark"] body {
-  background-image:
-    linear-gradient(rgb(255 255 255 / 5%) 2px, transparent 2px),
-    linear-gradient(90deg, rgb(255 255 255 / 5%) 2px, transparent 2px);
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 [data-language="zh"] body {
@@ -126,7 +134,7 @@ main {
   width: 30px;
   height: 30px;
   flex: 0 0 auto;
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .nav-actions {
@@ -139,7 +147,7 @@ main {
   padding: 9px 12px;
   border: 2px solid var(--black);
   background: var(--surface);
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -200,7 +208,7 @@ main {
   border-radius: 0;
   background: var(--surface);
   color: var(--black);
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
   cursor: pointer;
   transition: transform 100ms linear, box-shadow 100ms linear, background-color 100ms linear;
 }
@@ -211,7 +219,7 @@ main {
 
 .preference-button:active {
   transform: translate(3px, 3px);
-  box-shadow: 0 0 0 var(--black);
+  box-shadow: 0 0 0 var(--shadow);
 }
 
 .preference-button:focus-visible {
@@ -243,7 +251,7 @@ main {
   padding: 10px;
   border: 3px solid var(--black);
   background: var(--pink);
-  box-shadow: 5px 5px 0 var(--black);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .hero {
@@ -268,7 +276,7 @@ main {
   padding: 8px 14px;
   border: 2px solid var(--black);
   background: var(--pink);
-  box-shadow: 4px 4px 0 var(--black);
+  box-shadow: 4px 4px 0 var(--shadow);
   color: var(--black);
   content: "✦ LIVE";
   font-family: var(--font-mono);
@@ -287,7 +295,7 @@ main {
   border: 2px solid var(--black);
   border-radius: 40px;
   background: var(--yellow);
-  box-shadow: 4px 4px 0 var(--black);
+  box-shadow: 4px 4px 0 var(--shadow);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -327,7 +335,7 @@ main {
   border: 3px solid var(--black);
   border-radius: 40px;
   background: var(--pink);
-  box-shadow: 6px 6px 0 var(--black);
+  box-shadow: 6px 6px 0 var(--shadow);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 0.83em;
@@ -386,7 +394,7 @@ main {
   border: 3px solid var(--black);
   border-radius: 40px;
   background: var(--yellow);
-  box-shadow: 8px 8px 0 var(--black);
+  box-shadow: 8px 8px 0 var(--shadow);
 }
 
 .email-field {
@@ -440,7 +448,7 @@ main {
   border-radius: 32px;
   background: var(--pink);
   color: var(--black);
-  box-shadow: 4px 4px 0 var(--black);
+  box-shadow: 4px 4px 0 var(--shadow);
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 13px;
@@ -454,7 +462,7 @@ main {
 
 .signup-form button:active:not(:disabled) {
   transform: translate(4px, 4px);
-  box-shadow: 0 0 0 var(--black);
+  box-shadow: 0 0 0 var(--shadow);
 }
 
 .signup-form button:disabled {
@@ -497,14 +505,14 @@ main {
 
 .form-message-success {
   border-color: var(--black);
-  background: #7ee2a8;
-  box-shadow: 3px 3px 0 var(--black);
+  background: var(--success);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .form-message-error {
   border-color: var(--black);
   background: var(--pink);
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .privacy-note {
@@ -523,7 +531,7 @@ main {
   padding: 2px;
   border: 2px solid var(--black);
   border-radius: 50%;
-  background: #7ee2a8;
+  background: var(--success);
   stroke: var(--black);
   stroke-linecap: square;
   stroke-linejoin: miter;
@@ -537,7 +545,7 @@ main {
   border: 3px solid var(--black);
   border-radius: 40px;
   background: var(--surface);
-  box-shadow: 9px 9px 0 var(--black);
+  box-shadow: 9px 9px 0 var(--shadow);
   color: var(--black);
 }
 
@@ -549,7 +557,7 @@ main {
   padding: 7px 11px;
   border: 2px solid var(--black);
   background: var(--yellow);
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
   color: var(--black);
   content: "INBOX / 001";
   font-family: var(--font-mono);
@@ -632,7 +640,7 @@ main {
   padding: 7px 9px;
   border: 2px solid var(--black);
   border-radius: 40px;
-  background: #7ee2a8;
+  background: var(--success);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 8px;
@@ -789,7 +797,7 @@ footer {
   overflow: hidden;
   border: 3px solid var(--black);
   background: var(--surface);
-  box-shadow: 8px 8px 0 var(--black);
+  box-shadow: 8px 8px 0 var(--shadow);
 }
 
 .history-header {
@@ -808,7 +816,7 @@ footer {
   padding: 6px 9px;
   border: 2px solid var(--black);
   background: var(--pink);
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 900;
@@ -952,7 +960,7 @@ footer {
   border: 2px solid var(--black);
   border-radius: 50%;
   background: var(--yellow);
-  box-shadow: 2px 2px 0 var(--black);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .timeline-event-main {
@@ -971,7 +979,7 @@ footer {
   place-items: center;
   border: 2px solid var(--black);
   background: var(--pink);
-  box-shadow: 3px 3px 0 var(--black);
+  box-shadow: 3px 3px 0 var(--shadow);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 900;
@@ -1035,7 +1043,7 @@ footer {
   padding: 8px 9px;
   border: 2px solid var(--black);
   background: var(--yellow);
-  box-shadow: 2px 2px 0 var(--black);
+  box-shadow: 2px 2px 0 var(--shadow);
   font-family: var(--font-mono);
   font-size: 8px;
   font-weight: 900;
@@ -1093,7 +1101,7 @@ footer {
 .history-summary-loading span {
   height: 54px;
   border: 2px solid var(--black);
-  background: var(--cream);
+  background: var(--paper);
   opacity: 0.55;
 }
 
@@ -1129,7 +1137,7 @@ footer {
   top: 10%;
   left: 7%;
   background: var(--pink);
-  box-shadow: 8px 8px 0 var(--black);
+  box-shadow: 8px 8px 0 var(--shadow);
   transform: rotate(-5deg);
 }
 
@@ -1138,7 +1146,7 @@ footer {
   bottom: 9%;
   border-radius: 50%;
   background: var(--yellow);
-  box-shadow: 8px 8px 0 var(--black);
+  box-shadow: 8px 8px 0 var(--shadow);
 }
 
 .result-preferences {
@@ -1156,7 +1164,7 @@ footer {
   border: 3px solid var(--black);
   border-radius: 40px;
   background: var(--surface);
-  box-shadow: 10px 10px 0 var(--black);
+  box-shadow: 10px 10px 0 var(--shadow);
   color: var(--black);
   text-align: center;
 }
@@ -1170,7 +1178,7 @@ footer {
   border: 3px solid var(--black);
   border-radius: 0;
   background: var(--pink);
-  box-shadow: 5px 5px 0 var(--black);
+  box-shadow: 5px 5px 0 var(--shadow);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 28px;
@@ -1180,7 +1188,7 @@ footer {
 
 .result-icon-success {
   border-radius: 50%;
-  background: #7ee2a8;
+  background: var(--success);
 }
 
 .result-kicker {
@@ -1220,7 +1228,7 @@ footer {
   border: 3px solid var(--black);
   border-radius: 40px;
   background: var(--pink);
-  box-shadow: 5px 5px 0 var(--black);
+  box-shadow: 5px 5px 0 var(--shadow);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -1231,7 +1239,7 @@ footer {
 
 .result-card a:active {
   transform: translate(5px, 5px);
-  box-shadow: 0 0 0 var(--black);
+  box-shadow: 0 0 0 var(--shadow);
 }
 
 .result-card .result-email {
@@ -1240,7 +1248,7 @@ footer {
   padding: 8px 18px;
   border: 3px solid var(--black);
   background: var(--yellow);
-  box-shadow: 5px 5px 0 var(--black);
+  box-shadow: 5px 5px 0 var(--shadow);
   color: var(--black);
   font-family: var(--font-mono);
   font-size: 14px;
@@ -1259,7 +1267,7 @@ footer {
   border: 3px solid var(--black);
   border-radius: 40px;
   background: var(--pink);
-  box-shadow: 5px 5px 0 var(--black);
+  box-shadow: 5px 5px 0 var(--shadow);
   color: var(--black);
   cursor: pointer;
   font-family: var(--font-mono);
@@ -1270,19 +1278,19 @@ footer {
 
 .result-action button:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 7px 7px 0 var(--black);
+  box-shadow: 7px 7px 0 var(--shadow);
 }
 
 .result-action button:active {
   transform: translate(5px, 5px);
-  box-shadow: 0 0 0 var(--black);
+  box-shadow: 0 0 0 var(--shadow);
 }
 
 .result-action button:disabled {
   cursor: wait;
   opacity: 0.65;
   transform: none;
-  box-shadow: 5px 5px 0 var(--black);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .result-card .result-message {
@@ -1291,6 +1299,54 @@ footer {
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* Dark mode keeps the neo-brutalist construction: black structural lines,
+   hard shadows, dark paper, and bright flat accents instead of color inversion. */
+[data-theme="dark"] .history-link,
+[data-theme="dark"] .preference-button {
+  border-color: var(--surface-line);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .preference-button:focus-visible {
+  outline-color: var(--pink);
+}
+
+[data-theme="dark"] .signal-card,
+[data-theme="dark"] .history-shell,
+[data-theme="dark"] .result-card {
+  border-color: var(--surface-line);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .signal-content,
+[data-theme="dark"] .signal-content h2,
+[data-theme="dark"] .history-block,
+[data-theme="dark"] .timeline-time,
+[data-theme="dark"] .result-card h1 {
+  color: var(--ink);
+}
+
+[data-theme="dark"] .provider-icon {
+  color: var(--cream);
+}
+
+[data-theme="dark"] .history-header,
+[data-theme="dark"] .history-stats,
+[data-theme="dark"] .signal-provider,
+[data-theme="dark"] .timeline-product-mark,
+[data-theme="dark"] .timeline-event-actions > a,
+[data-theme="dark"] .history-empty > span {
+  color: var(--black);
+}
+
+[data-theme="dark"] .timeline-list::before {
+  background: var(--surface-line);
+}
+
+[data-theme="dark"] .timeline-event {
+  border-bottom-color: var(--surface-line);
 }
 
 /* Chinese glyphs are wider and visually denser than the Latin labels above.
@@ -1496,7 +1552,7 @@ footer {
   .history-link {
     padding: 8px 9px;
     font-size: 9px;
-    box-shadow: 2px 2px 0 var(--black);
+    box-shadow: 2px 2px 0 var(--shadow);
   }
 
   .monitoring-status {
@@ -1525,7 +1581,7 @@ footer {
   .preference-button {
     width: 33px;
     height: 33px;
-    box-shadow: 2px 2px 0 var(--black);
+    box-shadow: 2px 2px 0 var(--shadow);
   }
 
   .language-toggle {
@@ -1574,7 +1630,7 @@ footer {
 
   .hero h1 em {
     border-width: 2px;
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: 4px 4px 0 var(--shadow);
   }
 
   .hero-description {
@@ -1590,7 +1646,7 @@ footer {
     grid-template-columns: 1fr;
     gap: 7px;
     border-radius: 28px;
-    box-shadow: 6px 6px 0 var(--black);
+    box-shadow: 6px 6px 0 var(--shadow);
   }
 
   .email-field {
@@ -1611,7 +1667,7 @@ footer {
   .signal-card {
     width: calc(100% - 8px);
     border-radius: 30px;
-    box-shadow: 7px 7px 0 var(--black);
+    box-shadow: 7px 7px 0 var(--shadow);
   }
 
   .signal-card-topline {
@@ -1673,7 +1729,7 @@ footer {
   }
 
   .history-shell {
-    box-shadow: 5px 5px 0 var(--black);
+    box-shadow: 5px 5px 0 var(--shadow);
   }
 
   .history-summary {
@@ -1721,7 +1777,7 @@ footer {
     width: 11px;
     height: 11px;
     border-width: 2px;
-    box-shadow: 2px 2px 0 var(--black);
+    box-shadow: 2px 2px 0 var(--shadow);
   }
 
   .timeline-time {
@@ -1773,7 +1829,7 @@ footer {
   .result-card {
     padding: 38px 26px;
     border-radius: 30px;
-    box-shadow: 7px 7px 0 var(--black);
+    box-shadow: 7px 7px 0 var(--shadow);
   }
 }
 

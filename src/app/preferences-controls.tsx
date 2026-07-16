@@ -28,7 +28,7 @@ export function PreferencesControls({ compact = false }: { compact?: boolean }) 
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
 
     // Keep the browser chrome color in sync; values mirror --paper.
-    const themeColor = nextTheme === "dark" ? "#171417" : "#f4efe4";
+    const themeColor = nextTheme === "dark" ? "#0d0b12" : "#fbf8f2";
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
       meta.setAttribute("content", themeColor);
     });

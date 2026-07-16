@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 // meta tags in sync when the user toggles the theme manually.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4efe4" },
-    { media: "(prefers-color-scheme: dark)", color: "#171417" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf8f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0b12" },
   ],
 };
 

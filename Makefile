@@ -6,7 +6,7 @@ SHELL := /bin/bash
 IMAGE_NAME ?= ai-reset
 CONTAINER_NAME ?= ai-reset
 
-.PHONY: help deploy-ci
+.PHONY: help deploy-ci ingest
 
 deploy-ci:
 	test -f .env || { echo "Missing .env in $$(pwd)"; exit 1; }
@@ -108,6 +108,21 @@ deploy-ci:
 	docker image prune -f || true
 	docker builder prune -f || true
 
+ingest:
+	test -f .env || { echo "Missing .env in $$(pwd)"; exit 1; }
+	SECRET="$$(sed -n 's/^AI_RESET_INGEST_SECRET=//p' .env | tail -n 1)"
+	SECRET="$${SECRET%\"}"
+	SECRET="$${SECRET#\"}"
+	SECRET="$${SECRET%\'}"
+	SECRET="$${SECRET#\'}"
+	test -n "$$SECRET" || { echo "AI_RESET_INGEST_SECRET is missing from .env"; exit 1; }
+	PORT="$$(sed -n 's/^AI_RESET_PORT=//p' .env | tail -n 1)"
+	PORT="$${PORT:-30040}"
+	curl -fsS -X POST "http://127.0.0.1:$$PORT/api/ingest" \
+		-H "Authorization: Bearer $$SECRET"
+	echo
+
 help:
 	echo "Available targets:"
 	echo "  make deploy-ci  Pull main, replace the Docker container, verify health, and roll back on failure"
+	echo "  make ingest     Run one discovery + verification pass against the running container"

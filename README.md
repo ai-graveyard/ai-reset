@@ -33,6 +33,7 @@ Copy `.env.example` to `.env.local` and configure:
 - `AI_RESET_SITE_URL`: the public site origin, without a trailing slash;
 - `AI_RESET_PORT`: host port used by Docker; defaults to `30040`;
 - `AI_RESET_TOKEN_SECRET`: a random secret containing at least 32 characters;
+- `AI_RESET_INGEST_SECRET`: bearer token required by `POST /api/ingest`;
 - `RESEND_API_KEY`: a Resend API key with full access to email and contacts;
 - `AI_RESET_FROM_EMAIL`: a sender on a domain verified in Resend;
 - `RESEND_SEGMENT_ID`: optional segment for AI Reset subscribers;
@@ -45,6 +46,25 @@ pnpm dev
 ```
 
 Without the required environment variables, the form still renders, but submission returns a configuration error.
+
+## Event ingestion
+
+`POST /api/ingest` runs one discovery-and-verification pass and is the only path that writes events. It takes `Authorization: Bearer $AI_RESET_INGEST_SECRET` and returns a JSON summary; every run is also recorded in the `ingest_runs` table.
+
+The two layers are deliberately separate:
+
+- **Discovery** asks [codex-resets.com](https://codex-resets.com/)'s JSON endpoint which posts to look at. It is an undocumented third-party endpoint, so nothing it reports is trusted on its own — plan for it to disappear, and treat a run of empty results as a signal to check it.
+- **Verification** re-fetches each post from X's embed CDN and confirms the author matches a registered source and the timestamp agrees with discovery to within a minute. Only posts that pass are published; the rest are stored with `published_at` NULL for review.
+
+Claude Code resets are not covered yet — there is no equivalent free source for `@ClaudeDevs`, so those still need manual entry.
+
+Schedule it on the deployment host, for example every five minutes:
+
+```bash
+*/5 * * * * cd /srv/ai-reset && make ingest >> /var/log/ai-reset-ingest.log 2>&1
+```
+
+Watch `dropped_count` in `ingest_runs`: a non-zero value means discovery surfaced an announcement the classifier did not understand, which is the shape a missed reset takes.
 
 ### Docker deployment
 

@@ -33,6 +33,7 @@ AI Reset 用 SQLite 存储事件、信源、证据、订阅者和邮件投递记
 - `AI_RESET_SITE_URL`:站点公开访问的源地址,末尾不带斜杠;
 - `AI_RESET_PORT`:Docker 使用的宿主机端口,默认为 `30040`;
 - `AI_RESET_TOKEN_SECRET`:一个至少 32 个字符的随机密钥;
+- `AI_RESET_INGEST_SECRET`:`POST /api/ingest` 需要的 bearer token;
 - `RESEND_API_KEY`:拥有邮件和联系人完整权限的 Resend API Key;
 - `AI_RESET_FROM_EMAIL`:发件地址,域名需已在 Resend 完成验证;
 - `RESEND_SEGMENT_ID`:可选,AI Reset 订阅者所属的 Resend Segment;
@@ -45,6 +46,25 @@ pnpm dev
 ```
 
 未配置必需的环境变量时,页面表单仍会正常渲染,但提交会返回配置错误。
+
+## 事件采集
+
+`POST /api/ingest` 会跑一轮发现加核验,是唯一写入事件的路径。请求需要带 `Authorization: Bearer $AI_RESET_INGEST_SECRET`,返回 JSON 摘要,每次运行也会记入 `ingest_runs` 表。
+
+两层是有意分开的:
+
+- **发现层**向 [codex-resets.com](https://codex-resets.com/) 的 JSON 接口询问该看哪些推文。这是第三方站点的未公开接口,所以它说的话本身不作数——要预期它随时会消失,连续几轮空结果就该去查一下。
+- **核验层**从 X 的嵌入 CDN 重新拉取每条推文,确认作者能对上已登记的信源、时间戳与发现层的差异在一分钟以内。只有通过的才会发布,其余以 `published_at` 为 NULL 落库等待人工复核。
+
+Claude Code 的重置目前还没覆盖:`@ClaudeDevs` 没有对等的免费信源,那半边仍需人工录入。
+
+在部署机上挂定时任务,比如每五分钟一次:
+
+```bash
+*/5 * * * * cd /srv/ai-reset && make ingest >> /var/log/ai-reset-ingest.log 2>&1
+```
+
+注意盯 `ingest_runs` 表里的 `dropped_count`:非零意味着发现层给出了分类器看不懂的公告,漏掉的重置就长这个样子。
 
 ### Docker 部署
 

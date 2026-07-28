@@ -465,4 +465,30 @@ export const databaseMigrations: DatabaseMigration[] = [
       );
     `,
   },
+  {
+    version: 4,
+    name: "add_ingest_run_log",
+    sql: `
+      CREATE TABLE ingest_runs (
+        id TEXT PRIMARY KEY,
+        source_key TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+        discovered_count INTEGER NOT NULL DEFAULT 0,
+        published_count INTEGER NOT NULL DEFAULT 0,
+        candidate_count INTEGER NOT NULL DEFAULT 0,
+        -- Posts left for the next run because this one hit its verification
+        -- budget. Expected to be non-zero only while backfilling.
+        deferred_count INTEGER NOT NULL DEFAULT 0,
+        -- Posts the classifier refused to file. A non-zero value here means
+        -- discovery surfaced something the pipeline did not understand, which
+        -- is the shape a missed announcement takes.
+        dropped_count INTEGER NOT NULL DEFAULT 0,
+        error_message TEXT,
+        started_at TEXT NOT NULL,
+        finished_at TEXT
+      );
+
+      CREATE INDEX idx_ingest_runs_started_at ON ingest_runs(started_at DESC);
+    `,
+  },
 ];

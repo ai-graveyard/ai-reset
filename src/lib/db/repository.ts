@@ -205,6 +205,205 @@ export function markDeliveryFailed(deliveryId: string, error: unknown) {
   `).run(message.slice(0, 4000), timestamp, deliveryId);
 }
 
+export type SourceRecord = {
+  id: string;
+  provider: string;
+  product: string;
+  name: string;
+  handle: string | null;
+};
+
+export function findActiveSourceByHandle(handle: string): SourceRecord | undefined {
+  return prepared(`
+    SELECT id, provider, product, name, handle
+    FROM sources
+    WHERE handle = ? COLLATE NOCASE AND active = 1
+    LIMIT 1
+  `).get(handle) as SourceRecord | undefined;
+}
+
+export function findKnownExternalIds(sourceId: string, externalIds: string[]) {
+  if (externalIds.length === 0) {
+    return new Set<string>();
+  }
+
+  const placeholders = externalIds.map(() => "?").join(", ");
+  const rows = prepared(`
+    SELECT external_id
+    FROM source_items
+    WHERE source_id = ? AND external_id IN (${placeholders})
+  `).all(sourceId, ...externalIds) as Array<{ external_id: string }>;
+
+  return new Set(rows.map((row) => row.external_id));
+}
+
+export type IngestedEventInput = {
+  sourceId: string;
+  externalId: string;
+  url: string;
+  author: string;
+  sourceAuthor: string;
+  contentText: string;
+  rawJson: string | null;
+  publishedAt: string;
+  provider: string;
+  product: string;
+  eventType: "RESET_NOW" | "BANKED_RESET_AVAILABLE";
+  status: "candidate" | "high_confidence";
+  titleEn: string;
+  titleZh: string;
+  summaryEn: string;
+  summaryZh: string;
+  plans: string[];
+  regions: string[];
+  confidence: number;
+  reviewNotes: string;
+};
+
+// Candidates that fail verification are still stored, with published_at left
+// NULL so they stay off the public timeline until a human approves them.
+export function recordIngestedEvent(input: IngestedEventInput) {
+  const timestamp = now();
+  const eventId = `ingest-event-${input.externalId}`;
+  // Distinct from `input.publishedAt`, which is when the post went out on X.
+  const publicAt = input.status === "high_confidence" ? timestamp : null;
+
+  const record = getDatabase().transaction(() => {
+    const inserted = prepared(`
+      INSERT INTO source_items (
+        id, source_id, external_id, url, author, content_text, raw_json,
+        published_at, observed_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT DO NOTHING
+    `).run(
+      `ingest-item-${input.externalId}`,
+      input.sourceId,
+      input.externalId,
+      input.url,
+      input.author,
+      input.contentText,
+      input.rawJson,
+      input.publishedAt,
+      timestamp,
+      timestamp,
+    );
+
+    if (inserted.changes === 0) {
+      return "duplicate" as const;
+    }
+
+    prepared(`
+      INSERT INTO events (
+        id, provider, product, event_type, status,
+        title_en, title_zh, summary_en, summary_zh,
+        plans_json, regions_json, starts_at, ends_at, occurred_at,
+        confidence, source_url, source_author, published_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      eventId,
+      input.provider,
+      input.product,
+      input.eventType,
+      input.status,
+      input.titleEn,
+      input.titleZh,
+      input.summaryEn,
+      input.summaryZh,
+      JSON.stringify(input.plans),
+      JSON.stringify(input.regions),
+      input.publishedAt,
+      input.publishedAt,
+      input.confidence,
+      input.url,
+      input.sourceAuthor,
+      publicAt,
+      timestamp,
+      timestamp,
+    );
+
+    prepared(`
+      INSERT INTO event_evidence (
+        id, event_id, source_item_id, evidence_kind, source_url,
+        source_author, excerpt, supports_event, created_at
+      ) VALUES (?, ?, ?, 'primary', ?, ?, ?, 1, ?)
+    `).run(
+      `ingest-evidence-${input.externalId}`,
+      eventId,
+      `ingest-item-${input.externalId}`,
+      input.url,
+      input.sourceAuthor,
+      input.contentText.slice(0, 2000),
+      timestamp,
+    );
+
+    prepared(`
+      INSERT INTO review_actions (
+        id, event_id, actor, action, notes, previous_status, next_status, created_at
+      ) VALUES (?, ?, 'ingest_pipeline', ?, ?, 'candidate', ?, ?)
+    `).run(
+      `ingest-review-${input.externalId}`,
+      eventId,
+      input.status === "high_confidence" ? "auto_publish" : "hold_for_review",
+      input.reviewNotes,
+      input.status,
+      timestamp,
+    );
+
+    return input.status === "high_confidence"
+      ? ("published" as const)
+      : ("candidate" as const);
+  });
+
+  return record();
+}
+
+export function startIngestRun(sourceKey: string) {
+  const id = randomUUID();
+  prepared(`
+    INSERT INTO ingest_runs (id, source_key, status, started_at)
+    VALUES (?, ?, 'running', ?)
+  `).run(id, sourceKey, now());
+
+  return id;
+}
+
+export type IngestRunTotals = {
+  discovered: number;
+  published: number;
+  candidates: number;
+  deferred: number;
+  dropped: number;
+};
+
+export function finishIngestRun(
+  runId: string,
+  outcome: { status: "succeeded" | "failed"; totals: IngestRunTotals; error?: unknown },
+) {
+  const message =
+    outcome.error instanceof Error
+      ? outcome.error.message
+      : outcome.error
+        ? String(outcome.error)
+        : null;
+
+  prepared(`
+    UPDATE ingest_runs
+    SET status = ?, discovered_count = ?, published_count = ?, candidate_count = ?,
+        deferred_count = ?, dropped_count = ?, error_message = ?, finished_at = ?
+    WHERE id = ?
+  `).run(
+    outcome.status,
+    outcome.totals.discovered,
+    outcome.totals.published,
+    outcome.totals.candidates,
+    outcome.totals.deferred,
+    outcome.totals.dropped,
+    message?.slice(0, 4000) ?? null,
+    now(),
+    runId,
+  );
+}
+
 export type RecentResetEvent = {
   id: string;
   product: string;
@@ -255,7 +454,7 @@ export async function getRecentResetSummary() {
     WHERE events.published_at IS NOT NULL
       AND events.status IN ('confirmed', 'high_confidence', 'corrected')
       AND events.event_type = 'RESET_NOW'
-      AND julianday(events.occurred_at) >= julianday('now', '-7 days')
+      AND julianday(events.occurred_at) >= julianday('now', '-30 days')
     ORDER BY events.occurred_at DESC, events.created_at DESC
     LIMIT 6
   `).all() as Array<Omit<RecentResetEvent, "email_sent"> & { email_sent: number }>;

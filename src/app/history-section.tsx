@@ -107,7 +107,7 @@ function EmptyTimeline() {
     <div className="history-empty">
       <span aria-hidden="true">00</span>
       <div>
-        <strong><LocalizedText en="No resets in the last 7 days." zh="近 7 天没有重置。" /></strong>
+        <strong><LocalizedText en="No resets in the last 30 days." zh="近 30 天没有重置。" /></strong>
         <p><LocalizedText en="Monitoring continues." zh="监控仍在继续。" /></p>
       </div>
     </div>
@@ -136,7 +136,7 @@ async function RecentResetSummary() {
         thirtyDayCount={result.thirtyDayCount}
       />
 
-      <div className="timeline-section" aria-label="Resets in the last 7 days / 最近 7 天重置时间线">
+      <div className="timeline-section" aria-label="Resets in the last 30 days / 最近 30 天重置时间线">
         {result.events.length > 0 ? (
           <div className="timeline-list">
             {result.events.map((event) => <ResetEvent key={event.id} event={event} />)}
@@ -160,8 +160,8 @@ export function HistorySection() {
           </div>
           <p className="history-intro">
             <LocalizedText
-              en="Only verified Codex and Claude Code resets from the last 7 days."
-              zh="只显示最近 7 天已核验的 Codex 与 Claude Code 重置。"
+              en="Only verified Codex and Claude Code resets from the last 30 days."
+              zh="只显示最近 30 天已核验的 Codex 与 Claude Code 重置。"
             />
           </p>
         </header>

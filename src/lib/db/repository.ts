@@ -413,28 +413,40 @@ export type RecentResetEvent = {
   email_sent: boolean;
 };
 
+// One cell of the reset map: a single UTC calendar day.
+export type ResetMapDay = {
+  date: string;
+  count: number;
+  products: string[];
+};
+
+export const RESET_MAP_DAYS = 30;
+export const RESET_RECENT_DAYS = 7;
+const TIMELINE_EVENT_LIMIT = 6;
+
 export const PUBLISHED_EVENTS_CACHE_TAG = "published-events";
+
+function utcDayKey(value: Date) {
+  return value.toISOString().slice(0, 10);
+}
+
+// The map counts whole UTC calendar days, so the totals next to it come from the
+// same buckets rather than a rolling -30/-7 day window.
+function buildDayKeys(days: number) {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  return Array.from({ length: days }, (_, index) => {
+    const day = new Date(today);
+    day.setUTCDate(day.getUTCDate() - (days - 1 - index));
+    return utcDayKey(day);
+  });
+}
 
 export async function getRecentResetSummary() {
   "use cache";
   cacheTag(PUBLISHED_EVENTS_CACHE_TAG);
   cacheLife("minutes");
-
-  const counts = prepared(`
-    SELECT
-      COALESCE(SUM(CASE
-        WHEN julianday(occurred_at) >= julianday('now', '-7 days') THEN 1
-        ELSE 0
-      END), 0) AS seven_day_count,
-      COALESCE(SUM(CASE
-        WHEN julianday(occurred_at) >= julianday('now', '-30 days') THEN 1
-        ELSE 0
-      END), 0) AS thirty_day_count
-    FROM events
-    WHERE published_at IS NOT NULL
-      AND status IN ('confirmed', 'high_confidence', 'corrected')
-      AND event_type = 'RESET_NOW'
-  `).get() as { seven_day_count: number; thirty_day_count: number };
 
   const rows = prepared(`
     SELECT
@@ -454,17 +466,46 @@ export async function getRecentResetSummary() {
     WHERE events.published_at IS NOT NULL
       AND events.status IN ('confirmed', 'high_confidence', 'corrected')
       AND events.event_type = 'RESET_NOW'
-      AND julianday(events.occurred_at) >= julianday('now', '-30 days')
+      AND julianday(events.occurred_at) >= julianday(date('now', ?))
     ORDER BY events.occurred_at DESC, events.created_at DESC
-    LIMIT 6
-  `).all() as Array<Omit<RecentResetEvent, "email_sent"> & { email_sent: number }>;
+  `).all(`-${RESET_MAP_DAYS - 1} days`) as Array<
+    Omit<RecentResetEvent, "email_sent"> & { email_sent: number }
+  >;
+
+  const events = rows.map((event) => ({
+    ...event,
+    email_sent: event.email_sent === 1,
+  }));
+
+  const buckets = new Map<string, ResetMapDay>(
+    buildDayKeys(RESET_MAP_DAYS).map((date) => [date, { date, count: 0, products: [] }]),
+  );
+
+  for (const event of events) {
+    const occurredAt = new Date(event.occurred_at);
+    if (Number.isNaN(occurredAt.getTime())) {
+      continue;
+    }
+
+    const bucket = buckets.get(utcDayKey(occurredAt));
+    if (!bucket) {
+      continue;
+    }
+
+    bucket.count += 1;
+    if (!bucket.products.includes(event.product)) {
+      bucket.products.push(event.product);
+    }
+  }
+
+  const days = [...buckets.values()];
+  const countResets = (window: ResetMapDay[]) =>
+    window.reduce((total, day) => total + day.count, 0);
 
   return {
-    events: rows.map((event) => ({
-      ...event,
-      email_sent: event.email_sent === 1,
-    })),
-    sevenDayCount: counts.seven_day_count,
-    thirtyDayCount: counts.thirty_day_count,
+    events: events.slice(0, TIMELINE_EVENT_LIMIT),
+    days,
+    sevenDayCount: countResets(days.slice(-RESET_RECENT_DAYS)),
+    thirtyDayCount: countResets(days),
   };
 }

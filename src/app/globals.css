@@ -868,8 +868,13 @@ main {
 
 .history-summary {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+}
+
+.history-overview {
+  display: grid;
   min-height: 150px;
+  grid-template-columns: 190px minmax(0, 1fr);
+  border-bottom: 3px solid var(--black);
 }
 
 .history-stats {
@@ -904,6 +909,198 @@ main {
   font-weight: 900;
   letter-spacing: 0.08em;
   line-height: 1.35;
+}
+
+/* Reset map: 30 UTC days laid out as weekday columns, Monday first. */
+.reset-map {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px clamp(16px, 2.5vw, 28px);
+  background: var(--surface);
+}
+
+.reset-map-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.reset-map-title {
+  padding: 5px 8px;
+  border: 2px solid var(--black);
+  background: var(--yellow);
+  box-shadow: 3px 3px 0 var(--shadow);
+  color: var(--black);
+}
+
+.reset-map-range {
+  color: var(--muted);
+}
+
+.reset-map-weekdays,
+.reset-map-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.reset-map-weekdays {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.reset-map-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reset-day {
+  display: flex;
+  min-height: 52px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  overflow: hidden;
+  padding: 5px 6px;
+  border: 2px solid var(--black);
+  background: var(--paper);
+}
+
+.reset-day.is-blank {
+  border-color: transparent;
+  background: transparent;
+}
+
+.reset-day-date {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.reset-day:not(.has-reset) .reset-day-date {
+  color: var(--muted);
+}
+
+/* Days inside the 7-day window keep a green edge, so both totals are readable
+   straight off the map. */
+.reset-day.is-recent {
+  box-shadow: inset 0 4px 0 var(--green);
+}
+
+.reset-day.is-recent:not(.has-reset) {
+  background: var(--green-halo);
+}
+
+.reset-day.has-reset {
+  box-shadow: 3px 3px 0 var(--shadow);
+  color: var(--black);
+}
+
+.reset-day.has-reset.is-recent {
+  box-shadow: inset 0 4px 0 var(--green), 3px 3px 0 var(--shadow);
+}
+
+.reset-day.is-codex {
+  background: var(--pink);
+}
+
+.reset-day.is-claude {
+  background: var(--yellow);
+}
+
+.reset-day.is-mixed {
+  background: linear-gradient(135deg, var(--pink) 0 50%, var(--yellow) 50% 100%);
+}
+
+.reset-day.is-today {
+  outline: 3px solid var(--black);
+  outline-offset: 2px;
+}
+
+.reset-day-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 4px;
+}
+
+.reset-day-mark {
+  display: inline-grid;
+  min-width: 21px;
+  place-items: center;
+  padding: 2px 3px;
+  border: 2px solid var(--black);
+  background: var(--cream);
+  color: var(--black);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.reset-day-count {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.reset-day-today {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.reset-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 2px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  list-style: none;
+}
+
+.reset-map-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--black);
+}
+
+.legend-swatch.is-codex {
+  background: var(--pink);
+}
+
+.legend-swatch.is-claude {
+  background: var(--yellow);
+}
+
+.legend-swatch.is-recent {
+  background: var(--green-halo);
+  box-shadow: inset 0 3px 0 var(--green);
 }
 
 .timeline-section {
@@ -1106,9 +1303,10 @@ main {
   font-weight: 700;
 }
 
+/* Roughly the height of the reset map, so streaming it in doesn't shift the page. */
 .history-summary-loading {
   display: grid;
-  min-height: 150px;
+  min-height: 420px;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   align-items: center;
@@ -1353,6 +1551,7 @@ main {
 [data-theme="dark"] .signal-provider,
 [data-theme="dark"] .timeline-product-mark,
 [data-theme="dark"] .timeline-event-actions > a,
+[data-theme="dark"] .reset-map-title,
 [data-theme="dark"] .history-empty > span {
   color: var(--black);
 }
@@ -1363,6 +1562,20 @@ main {
 
 [data-theme="dark"] .timeline-event {
   border-bottom-color: var(--surface-line);
+}
+
+[data-theme="dark"] .history-overview,
+[data-theme="dark"] .reset-day,
+[data-theme="dark"] .legend-swatch {
+  border-color: var(--surface-line);
+}
+
+[data-theme="dark"] .reset-day.is-blank {
+  border-color: transparent;
+}
+
+[data-theme="dark"] .reset-day.is-today {
+  outline-color: var(--cream);
 }
 
 /* Chinese glyphs are wider and visually denser than the Latin labels above.
@@ -1504,9 +1717,21 @@ main {
 [data-language="zh"] .timeline-time,
 [data-language="zh"] .timeline-reset-label,
 [data-language="zh"] .mail-state,
+[data-language="zh"] .reset-map-topline,
+[data-language="zh"] .reset-map-weekdays,
+[data-language="zh"] .reset-map-legend,
+[data-language="zh"] .reset-day-today,
 [data-language="zh"] .timeline-event-actions > a {
   font-family: var(--font-cjk);
   letter-spacing: 0.02em;
+}
+
+[data-language="zh"] .reset-map-legend {
+  font-size: 10px;
+}
+
+[data-language="zh"] .reset-map-weekdays {
+  font-size: 10px;
 }
 
 @keyframes pulse {
@@ -1748,8 +1973,44 @@ main {
     box-shadow: 5px 5px 0 var(--shadow);
   }
 
-  .history-summary {
+  .history-overview {
     grid-template-columns: 1fr;
+  }
+
+  .reset-map {
+    padding: 16px 14px;
+  }
+
+  .reset-map-weekdays,
+  .reset-map-grid {
+    gap: 4px;
+  }
+
+  .reset-day {
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  .reset-day.is-recent {
+    box-shadow: inset 0 3px 0 var(--green);
+  }
+
+  .reset-day.has-reset {
+    box-shadow: 2px 2px 0 var(--shadow);
+  }
+
+  .reset-day.has-reset.is-recent {
+    box-shadow: inset 0 3px 0 var(--green), 2px 2px 0 var(--shadow);
+  }
+
+  /* Day cells are ~40px wide here: the fill colour plus the legend carry the
+     product, so drop the CX/CC chips and keep only the multi-reset count. */
+  .reset-day-mark {
+    display: none;
+  }
+
+  .reset-day-count {
+    font-size: 10px;
   }
 
   .history-stats {

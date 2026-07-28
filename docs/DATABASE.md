@@ -72,10 +72,12 @@ events from OpenAI and Anthropic. Each seeded event includes its source item,
 primary evidence, and review action, and uses a stable ID so the migration can be
 applied safely to both existing and new databases.
 
-The homepage summary is intentionally narrower than the full archive: it shows
-only published `RESET_NOW` events from the last seven days and reports reset
-counts for the trailing seven- and thirty-day windows. Migration 3 adds the
-verified July 10, 2026 Codex reset used by the initial recent-history view.
+The homepage summary is intentionally narrower than the full archive: it reads
+published `RESET_NOW` events from the last 30 UTC calendar days, buckets them by
+day for the reset map, and reports totals for the 30- and 7-day windows from
+those same buckets. The timeline underneath lists the six most recent of them.
+Migration 3 adds the verified July 10, 2026 Codex reset used by the initial
+recent-history view.
 
 ## Backups
 

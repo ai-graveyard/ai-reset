@@ -49,7 +49,7 @@ pnpm dev
 
 ## 事件采集
 
-`POST /api/ingest` 会跑一轮发现加核验,是唯一写入事件的路径。请求需要带 `Authorization: Bearer $AI_RESET_INGEST_SECRET`,返回 JSON 摘要,每次运行也会记入 `ingest_runs` 表。
+采集跑在应用内部:`src/instrumentation.ts` 会在服务器启动时拉起一个调度器,每 `AI_RESET_INGEST_INTERVAL_MINUTES` 分钟跑一轮(默认 60,设为 `0` 关闭)。不需要外部 cron,也不需要秘钥。每轮结果都记入 `ingest_runs` 表。
 
 两层是有意分开的:
 
@@ -58,11 +58,15 @@ pnpm dev
 
 Claude Code 的重置目前还没覆盖:`@ClaudeDevs` 没有对等的免费信源,那半边仍需人工录入。
 
-在部署机上挂定时任务,比如每五分钟一次:
+新采集到的事件会在下一次缓存重新验证时进入时间线,大约一分钟以内。调度器自己没法让缓存失效,因为 `revalidateTag` 需要请求上下文。
+
+想手动触发一轮(回填,或者改完管线后验证),配置 `AI_RESET_INGEST_SECRET` 后走接口,它会立即让时间线缓存失效:
 
 ```bash
-*/5 * * * * cd /srv/ai-reset && make ingest >> /var/log/ai-reset-ingest.log 2>&1
+make ingest
 ```
+
+不配置这个变量时,该路由一律返回 `401`,只有调度器会采集。
 
 注意盯 `ingest_runs` 表里的 `dropped_count`:非零意味着发现层给出了分类器看不懂的公告,漏掉的重置就长这个样子。
 

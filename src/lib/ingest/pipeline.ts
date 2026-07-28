@@ -143,9 +143,12 @@ export async function ingestCodexResets(): Promise<IngestOutcome> {
       source.id,
       discovered.map((entry) => entry.postId),
     );
+    // Newest first: this is an alerting product, so when a backlog exceeds one
+    // run's budget the recent announcements — the ones the timeline shows and
+    // subscribers care about — must land in the first pass, not the last.
     const fresh = discovered
       .filter((entry) => !known.has(entry.postId))
-      .sort((a, b) => a.claimedAt.localeCompare(b.claimedAt));
+      .sort((a, b) => b.claimedAt.localeCompare(a.claimedAt));
 
     totals.deferred = Math.max(0, fresh.length - MAX_VERIFICATIONS_PER_RUN);
 

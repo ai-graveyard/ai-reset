@@ -49,7 +49,7 @@ Without the required environment variables, the form still renders, but submissi
 
 ## Event ingestion
 
-`POST /api/ingest` runs one discovery-and-verification pass and is the only path that writes events. It takes `Authorization: Bearer $AI_RESET_INGEST_SECRET` and returns a JSON summary; every run is also recorded in the `ingest_runs` table.
+Ingestion runs inside the app: `src/instrumentation.ts` starts a scheduler at server boot that performs one pass every `AI_RESET_INGEST_INTERVAL_MINUTES` (default 60, `0` disables it). No external cron and no secret are required. Every pass is recorded in the `ingest_runs` table.
 
 The two layers are deliberately separate:
 
@@ -58,11 +58,15 @@ The two layers are deliberately separate:
 
 Claude Code resets are not covered yet — there is no equivalent free source for `@ClaudeDevs`, so those still need manual entry.
 
-Schedule it on the deployment host, for example every five minutes:
+A newly ingested event reaches the timeline on the next cache revalidation, within about a minute. The scheduler cannot bust the cache itself, because `revalidateTag` needs a request context.
+
+To force a pass on demand — a backfill, or checking the pipeline after changing it — set `AI_RESET_INGEST_SECRET` and use the route, which does invalidate the timeline immediately:
 
 ```bash
-*/5 * * * * cd /srv/ai-reset && make ingest >> /var/log/ai-reset-ingest.log 2>&1
+make ingest
 ```
+
+Without that variable the route answers `401` and only the scheduler ingests.
 
 Watch `dropped_count` in `ingest_runs`: a non-zero value means discovery surfaced an announcement the classifier did not understand, which is the shape a missed reset takes.
 

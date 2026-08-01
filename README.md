@@ -49,7 +49,7 @@ Without the required environment variables, the form still renders, but submissi
 
 ## Event ingestion
 
-Ingestion runs inside the app: `src/instrumentation.ts` starts a scheduler at server boot that performs one pass every `AI_RESET_INGEST_INTERVAL_MINUTES` (default 60, `0` disables it). No external cron and no secret are required. Every pass is recorded in the `ingest_runs` table.
+Ingestion runs inside the app: `src/instrumentation.ts` starts a scheduler at server boot that performs one pass every `AI_RESET_INGEST_INTERVAL_MINUTES` (default 10 minutes, `0` disables it). No external cron and no secret are required. Every pass is recorded in the `ingest_runs` table.
 
 The two layers are deliberately separate:
 

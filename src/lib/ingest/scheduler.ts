@@ -2,10 +2,9 @@ import "server-only";
 
 import { ingestCodexResets } from "./pipeline";
 
-// Resets have averaged roughly a week apart, so polling hourly is already far
-// finer-grained than the signal. It also keeps the request volume against the
-// two upstream sources low enough to stay a good citizen.
-const DEFAULT_INTERVAL_MINUTES = 60;
+// Poll frequently enough to surface a newly announced reset quickly while
+// keeping the request volume against the two upstream sources reasonable.
+const DEFAULT_INTERVAL_MINUTES = 10;
 
 // The scheduler starts during server boot, which must not be blocked. Let the
 // first pass land after the server is serving traffic.

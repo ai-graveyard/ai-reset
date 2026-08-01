@@ -49,7 +49,7 @@ pnpm dev
 
 ## 事件采集
 
-采集跑在应用内部:`src/instrumentation.ts` 会在服务器启动时拉起一个调度器,每 `AI_RESET_INGEST_INTERVAL_MINUTES` 分钟跑一轮(默认 60,设为 `0` 关闭)。不需要外部 cron,也不需要秘钥。每轮结果都记入 `ingest_runs` 表。
+采集跑在应用内部:`src/instrumentation.ts` 会在服务器启动时拉起一个调度器,每 `AI_RESET_INGEST_INTERVAL_MINUTES` 分钟跑一轮(默认 10 分钟,设为 `0` 关闭)。不需要外部 cron,也不需要秘钥。每轮结果都记入 `ingest_runs` 表。
 
 两层是有意分开的:
 

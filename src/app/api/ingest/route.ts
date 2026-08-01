@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { PUBLISHED_EVENTS_CACHE_TAG } from "@/lib/db/repository";
 import { ingestCodexResets } from "@/lib/ingest/pipeline";
+import { processPendingAlertDeliveries } from "@/lib/notifications/alerts";
 
 function authorized(request: NextRequest) {
   const secret = process.env.AI_RESET_INGEST_SECRET?.trim();
@@ -34,7 +35,9 @@ export async function POST(request: NextRequest) {
       revalidateTag(PUBLISHED_EVENTS_CACHE_TAG, { expire: 0 });
     }
 
-    return Response.json({ ok: true, ...outcome });
+    const deliveries = await processPendingAlertDeliveries();
+
+    return Response.json({ ok: true, ...outcome, deliveries });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Ingest failed";
     return Response.json({ ok: false, error: message }, { status: 502 });

@@ -491,4 +491,18 @@ export const databaseMigrations: DatabaseMigration[] = [
       CREATE INDEX idx_ingest_runs_started_at ON ingest_runs(started_at DESC);
     `,
   },
+  {
+    version: 5,
+    name: "add_delivery_retry_state",
+    sql: `
+      ALTER TABLE deliveries
+        ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 0;
+
+      ALTER TABLE deliveries
+        ADD COLUMN next_attempt_at TEXT;
+
+      CREATE INDEX idx_deliveries_retry_queue
+        ON deliveries(message_kind, status, next_attempt_at, queued_at);
+    `,
+  },
 ];

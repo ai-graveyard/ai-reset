@@ -4,6 +4,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type SubscriptionTokenPurpose = "confirm" | "unsubscribe";
 
+export const UNSUBSCRIBE_TOKEN_LIFETIME_SECONDS = 10 * 365 * 24 * 60 * 60;
+
 type TokenPayload = {
   email: string;
   exp: number;

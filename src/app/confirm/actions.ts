@@ -1,7 +1,11 @@
 "use server";
 
 import type { TokenActionState } from "../token-action-card";
-import { createSubscriptionToken, verifySubscriptionToken } from "@/lib/subscription-token";
+import {
+  createSubscriptionToken,
+  UNSUBSCRIBE_TOKEN_LIFETIME_SECONDS,
+  verifySubscriptionToken,
+} from "@/lib/subscription-token";
 import { siteUrl } from "@/lib/site-url";
 import {
   emailIdempotencyKey,
@@ -16,8 +20,6 @@ import {
   markDeliverySent,
   queueDelivery,
 } from "@/lib/db/repository";
-
-const UNSUBSCRIBE_TOKEN_LIFETIME_SECONDS = 10 * 365 * 24 * 60 * 60;
 
 export async function confirmSubscription(
   _previousState: TokenActionState,

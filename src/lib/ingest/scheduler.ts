@@ -1,5 +1,6 @@
 import "server-only";
 
+import { processPendingAlertDeliveries } from "@/lib/notifications/alerts";
 import { ingestCodexResets } from "./pipeline";
 
 // Poll frequently enough to surface a newly announced reset quickly while
@@ -40,6 +41,16 @@ async function runOnce() {
     // A failed pass is recorded in ingest_runs; never let it take the server
     // down, and let the next tick retry.
     console.error("[ingest] pass failed:", error);
+  }
+
+  try {
+    const deliveries = await processPendingAlertDeliveries();
+
+    if (deliveries.claimed > 0) {
+      console.log(`[alerts] ${JSON.stringify(deliveries)}`);
+    }
+  } catch (error) {
+    console.error("[alerts] delivery pass failed:", error);
   }
 }
 

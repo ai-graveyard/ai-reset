@@ -1,8 +1,9 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import { cacheLife, cacheTag } from "next/cache";
+import type { AlertEmailEvent, EmailContent } from "@/lib/resend";
 import { getDatabase } from "./client";
 
 const DEFAULT_PRODUCTS = ["codex", "claude_code"];
@@ -28,6 +29,62 @@ function now() {
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
+}
+
+function alertIdempotencyKey(eventId: string, subscriberId: string) {
+  const digest = createHash("sha256")
+    .update(`${eventId}:${subscriberId}`)
+    .digest("hex")
+    .slice(0, 32);
+  return `alert-${digest}`;
+}
+
+function insertAlertDeliveries(
+  eventId: string,
+  product: string,
+  subscriberConfirmedBefore: string,
+  content: EmailContent,
+  timestamp: string,
+) {
+  const subscribers = prepared(`
+    SELECT subscribers.id, subscribers.email
+    FROM subscribers
+    JOIN subscriptions ON subscriptions.subscriber_id = subscribers.id
+    WHERE subscribers.status = 'active'
+      AND subscribers.confirmed_at IS NOT NULL
+      AND subscribers.confirmed_at <= ?
+      AND subscriptions.product = ?
+      AND subscriptions.enabled = 1
+  `).all(subscriberConfirmedBefore, product) as Array<{ id: string; email: string }>;
+
+  const queueAlert = prepared(`
+    INSERT INTO deliveries (
+      id, event_id, subscriber_id, message_kind, recipient_snapshot,
+      subject, content_text, content_html, idempotency_key,
+      queued_at, created_at, updated_at
+    ) VALUES (?, ?, ?, 'alert', ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(idempotency_key) DO NOTHING
+  `);
+  let queued = 0;
+
+  for (const subscriber of subscribers) {
+    const result = queueAlert.run(
+      randomUUID(),
+      eventId,
+      subscriber.id,
+      normalizeEmail(subscriber.email),
+      content.subject,
+      content.text,
+      content.html,
+      alertIdempotencyKey(eventId, subscriber.id),
+      timestamp,
+      timestamp,
+      timestamp,
+    );
+    queued += result.changes;
+  }
+
+  return queued;
 }
 
 export type SubscriberRecord = {
@@ -190,19 +247,229 @@ export function markDeliverySent(deliveryId: string, providerMessageId?: string 
   const timestamp = now();
   prepared(`
     UPDATE deliveries
-    SET status = 'sent', provider_message_id = ?, sent_at = ?, updated_at = ?
+    SET status = 'sent', provider_message_id = ?, sent_at = ?,
+        next_attempt_at = NULL, updated_at = ?
     WHERE id = ?
   `).run(providerMessageId ?? null, timestamp, timestamp, deliveryId);
 }
 
-export function markDeliveryFailed(deliveryId: string, error: unknown) {
+export function markDeliveryFailed(
+  deliveryId: string,
+  error: unknown,
+  nextAttemptAt?: string | null,
+) {
   const timestamp = now();
   const message = error instanceof Error ? error.message : "Unknown delivery error";
   prepared(`
     UPDATE deliveries
-    SET status = 'failed', error_message = ?, updated_at = ?
+    SET status = 'failed', error_message = ?, next_attempt_at = ?, updated_at = ?
     WHERE id = ?
-  `).run(message.slice(0, 4000), timestamp, deliveryId);
+  `).run(message.slice(0, 4000), nextAttemptAt ?? null, timestamp, deliveryId);
+}
+
+export type ClaimedAlertDelivery = {
+  id: string;
+  recipient: string;
+  idempotencyKey: string;
+  attemptCount: number;
+  event: AlertEmailEvent;
+};
+
+export type PublishedIngestedEvent = AlertEmailEvent & {
+  id: string;
+  publishedAt: string;
+};
+
+const MAX_ALERT_ATTEMPTS = 3;
+const STALE_DELIVERY_MINUTES = 15;
+
+export function findPublishedIngestedEventsSince(sinceIso: string): PublishedIngestedEvent[] {
+  const rows = prepared(`
+    SELECT
+      id,
+      product,
+      event_type,
+      title_en,
+      title_zh,
+      summary_en,
+      summary_zh,
+      occurred_at,
+      confidence,
+      source_url,
+      source_author,
+      published_at
+    FROM events
+    WHERE id LIKE 'ingest-event-%'
+      AND published_at IS NOT NULL
+      AND published_at >= ?
+      AND status IN ('confirmed', 'high_confidence', 'corrected')
+    ORDER BY published_at, id
+  `).all(sinceIso) as Array<{
+    id: string;
+    product: string;
+    event_type: string;
+    title_en: string;
+    title_zh: string;
+    summary_en: string;
+    summary_zh: string;
+    occurred_at: string;
+    confidence: number;
+    source_url: string;
+    source_author: string;
+    published_at: string;
+  }>;
+
+  return rows.map((row) => ({
+    id: row.id,
+    product: row.product,
+    eventType: row.event_type,
+    titleEn: row.title_en,
+    titleZh: row.title_zh,
+    summaryEn: row.summary_en,
+    summaryZh: row.summary_zh,
+    occurredAt: row.occurred_at,
+    confidence: row.confidence,
+    sourceUrl: row.source_url,
+    sourceAuthor: row.source_author,
+    publishedAt: row.published_at,
+  }));
+}
+
+export function queueMissingAlertDeliveriesForEvent(
+  event: PublishedIngestedEvent,
+  content: EmailContent,
+) {
+  const queue = getDatabase().transaction(() => insertAlertDeliveries(
+    event.id,
+    event.product,
+    event.publishedAt,
+    content,
+    now(),
+  ));
+
+  return queue();
+}
+
+export function claimPendingAlertDeliveries(limit = 100): ClaimedAlertDelivery[] {
+  const timestamp = now();
+  const staleBefore = new Date(
+    Date.now() - STALE_DELIVERY_MINUTES * 60_000,
+  ).toISOString();
+  const safeLimit = Math.max(1, Math.min(Math.trunc(limit), 500));
+
+  const claim = getDatabase().transaction(() => {
+    // A subscriber may opt out after an alert was queued but before it is sent.
+    // Keep the audit row while making that queued work permanently ineligible.
+    prepared(`
+      UPDATE deliveries
+      SET status = 'skipped', next_attempt_at = NULL, updated_at = ?
+      WHERE message_kind = 'alert'
+        AND status IN ('queued', 'failed')
+        AND NOT EXISTS (
+          SELECT 1
+          FROM events
+          JOIN subscribers ON subscribers.id = deliveries.subscriber_id
+          JOIN subscriptions
+            ON subscriptions.subscriber_id = subscribers.id
+           AND subscriptions.product = events.product
+          WHERE events.id = deliveries.event_id
+            AND subscribers.status = 'active'
+            AND subscriptions.enabled = 1
+        )
+    `).run(timestamp);
+
+    const rows = prepared(`
+      SELECT
+        deliveries.id,
+        deliveries.recipient_snapshot,
+        deliveries.idempotency_key,
+        deliveries.attempt_count,
+        events.product,
+        events.event_type,
+        events.title_en,
+        events.title_zh,
+        events.summary_en,
+        events.summary_zh,
+        events.occurred_at,
+        events.confidence,
+        events.source_url,
+        events.source_author
+      FROM deliveries
+      JOIN events ON events.id = deliveries.event_id
+      JOIN subscribers ON subscribers.id = deliveries.subscriber_id
+      JOIN subscriptions
+        ON subscriptions.subscriber_id = subscribers.id
+       AND subscriptions.product = events.product
+      WHERE deliveries.message_kind = 'alert'
+        AND deliveries.attempt_count < ?
+        AND subscribers.status = 'active'
+        AND subscriptions.enabled = 1
+        AND (
+          (
+            deliveries.status IN ('queued', 'failed')
+            AND COALESCE(deliveries.next_attempt_at, deliveries.queued_at) <= ?
+          )
+          OR (
+            deliveries.status = 'sending'
+            AND deliveries.attempted_at <= ?
+          )
+        )
+      ORDER BY deliveries.queued_at, deliveries.id
+      LIMIT ?
+    `).all(
+      MAX_ALERT_ATTEMPTS,
+      timestamp,
+      staleBefore,
+      safeLimit,
+    ) as Array<{
+      id: string;
+      recipient_snapshot: string;
+      idempotency_key: string;
+      attempt_count: number;
+      product: string;
+      event_type: string;
+      title_en: string;
+      title_zh: string;
+      summary_en: string;
+      summary_zh: string;
+      occurred_at: string;
+      confidence: number;
+      source_url: string;
+      source_author: string;
+    }>;
+
+    const markClaimed = prepared(`
+      UPDATE deliveries
+      SET status = 'sending', attempted_at = ?, attempt_count = attempt_count + 1,
+          error_message = NULL, next_attempt_at = NULL, updated_at = ?
+      WHERE id = ?
+    `);
+
+    for (const row of rows) {
+      markClaimed.run(timestamp, timestamp, row.id);
+    }
+
+    return rows;
+  });
+
+  return claim().map((row) => ({
+    id: row.id,
+    recipient: row.recipient_snapshot,
+    idempotencyKey: row.idempotency_key,
+    attemptCount: row.attempt_count + 1,
+    event: {
+      product: row.product,
+      eventType: row.event_type,
+      titleEn: row.title_en,
+      titleZh: row.title_zh,
+      summaryEn: row.summary_en,
+      summaryZh: row.summary_zh,
+      occurredAt: row.occurred_at,
+      confidence: row.confidence,
+      sourceUrl: row.source_url,
+      sourceAuthor: row.source_author,
+    },
+  }));
 }
 
 export type SourceRecord = {
@@ -258,6 +525,7 @@ export type IngestedEventInput = {
   regions: string[];
   confidence: number;
   reviewNotes: string;
+  alertContent: EmailContent;
 };
 
 // Candidates that fail verification are still stored, with published_at left
@@ -348,6 +616,16 @@ export function recordIngestedEvent(input: IngestedEventInput) {
       input.status,
       timestamp,
     );
+
+    if (input.status === "high_confidence") {
+      insertAlertDeliveries(
+        eventId,
+        input.product,
+        timestamp,
+        input.alertContent,
+        timestamp,
+      );
+    }
 
     return input.status === "high_confidence"
       ? ("published" as const)

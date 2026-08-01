@@ -57,6 +57,10 @@ ORDER BY queued_at DESC;
 Confirmation and unsubscribe URLs are stored as redacted snapshots. The signed
 tokens are sent through Resend but are not preserved in the audit body.
 
+Alert deliveries also track `attempt_count` and `next_attempt_at`. A failed alert
+is retried at most three times; a queued alert is marked `skipped` if the
+subscriber opts out before the worker claims it.
+
 ## Public history rules
 
 The homepage `#history` timeline only returns rows from `events` that meet both conditions:

@@ -9,6 +9,7 @@ import {
   type IngestRunTotals,
   type SourceRecord,
 } from "@/lib/db/repository";
+import { alertEmailContent } from "@/lib/resend";
 import { discoverCodexResets, type DiscoveredPost } from "./codex-resets";
 import { fetchSyndicatedPost, type SyndicatedPost } from "./syndication";
 
@@ -177,30 +178,46 @@ export async function ingestCodexResets(): Promise<IngestOutcome> {
       // how confidently the wording was typed.
       const status = check.ok ? "high_confidence" : "candidate";
       const reviewNotes = `${check.reason}; ${basis}`;
+      const eventDetails = {
+        product: source.product,
+        eventType: kind,
+        titleEn: copy.titleEn,
+        titleZh: copy.titleZh,
+        summaryEn: text.slice(0, SUMMARY_MAX_LENGTH),
+        summaryZh: copy.summaryZh,
+        occurredAt: post?.createdAt ?? candidate.claimedAt,
+        confidence: check.ok ? VERIFIED_CONFIDENCE : UNVERIFIED_CONFIDENCE,
+        sourceUrl: post
+          ? `https://x.com/${post.authorHandle.slice(1)}/status/${post.id}`
+          : candidate.claimedUrl,
+        sourceAuthor: attribution,
+      };
 
       const result = recordIngestedEvent({
         sourceId: source.id,
         externalId: candidate.postId,
-        url: post
-          ? `https://x.com/${post.authorHandle.slice(1)}/status/${post.id}`
-          : candidate.claimedUrl,
+        url: eventDetails.sourceUrl,
         author: post?.authorName ?? source.name,
         sourceAuthor: attribution,
         contentText: text,
         rawJson: post?.raw ?? null,
-        publishedAt: post?.createdAt ?? candidate.claimedAt,
+        publishedAt: eventDetails.occurredAt,
         provider: source.provider,
         product: source.product,
         eventType: kind,
         status,
         titleEn: copy.titleEn,
         titleZh: copy.titleZh,
-        summaryEn: text.slice(0, SUMMARY_MAX_LENGTH),
+        summaryEn: eventDetails.summaryEn,
         summaryZh: copy.summaryZh,
         plans: ["all"],
         regions: ["global"],
-        confidence: check.ok ? VERIFIED_CONFIDENCE : UNVERIFIED_CONFIDENCE,
+        confidence: eventDetails.confidence,
         reviewNotes,
+        alertContent: alertEmailContent(
+          eventDetails,
+          "[unsubscribe link omitted]",
+        ),
       });
 
       if (result === "duplicate") {

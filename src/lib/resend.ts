@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 const RESEND_API_URL = "https://api.resend.com";
+const REQUEST_TIMEOUT_MS = 20_000;
 
 type ResendRequestOptions = {
   method?: "POST" | "PATCH";
@@ -18,6 +19,19 @@ export type EmailContent = {
 
 export type EmailSendResult = {
   providerMessageId: string | null;
+};
+
+export type AlertEmailEvent = {
+  product: string;
+  eventType: string;
+  titleEn: string;
+  titleZh: string;
+  summaryEn: string;
+  summaryZh: string;
+  occurredAt: string;
+  confidence: number;
+  sourceUrl: string;
+  sourceAuthor: string;
 };
 
 function resendConfig() {
@@ -48,6 +62,7 @@ async function resendRequest(path: string, options: ResendRequestOptions) {
         : {}),
     },
     body: JSON.stringify(options.body),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     cache: "no-store",
   });
 
@@ -77,6 +92,70 @@ function emailFrame(content: string) {
     </table>
   </body>
 </html>`;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function safeHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : "#";
+  } catch {
+    return "#";
+  }
+}
+
+function productLabel(product: string) {
+  if (product === "codex") {
+    return "Codex";
+  }
+
+  if (product === "claude_code") {
+    return "Claude Code";
+  }
+
+  return product;
+}
+
+function eventTypeLabel(eventType: string) {
+  if (eventType === "RESET_NOW") {
+    return "LIMITS RESET · 额度已重置";
+  }
+
+  if (eventType === "BANKED_RESET_AVAILABLE") {
+    return "BANKED RESET · 可用重置额度";
+  }
+
+  if (eventType === "TEMPORARY_INCREASE") {
+    return "LIMIT INCREASE · 临时加量";
+  }
+
+  return "QUOTA UPDATE · 额度更新";
+}
+
+function formatEventTime(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date).replace(",", "") + " UTC+8";
 }
 
 export function emailIdempotencyKey(prefix: string, value: string) {
@@ -110,6 +189,36 @@ export function welcomeEmailContent(unsubscribeUrl: string): EmailContent {
       <p style="margin:30px 0 0;font-size:12px"><a href="${unsubscribeUrl}" style="color:#777970">Unsubscribe / 退订</a></p>
     `),
     text: `Your AI Reset alerts are active. We’ll notify you about verified Codex and Claude Code quota events.\n\nUnsubscribe: ${unsubscribeUrl}`,
+  };
+}
+
+export function alertEmailContent(
+  event: AlertEmailEvent,
+  unsubscribeUrl: string,
+): EmailContent {
+  const product = productLabel(event.product);
+  const sourceUrl = safeHttpUrl(event.sourceUrl);
+  const confidence = `${Math.round(event.confidence * 100)}%`;
+  const occurredAt = formatEventTime(event.occurredAt);
+
+  return {
+    subject: `${event.titleEn} / ${event.titleZh}`,
+    html: emailFrame(`
+      <p style="margin:0 0 12px;color:#e65332;font-size:12px;font-weight:700;letter-spacing:1.6px">${escapeHtml(eventTypeLabel(event.eventType))}</p>
+      <h1 style="margin:0 0 10px;font-size:30px;line-height:1.2">${escapeHtml(event.titleEn)}</h1>
+      <p style="margin:0 0 24px;color:#555750;font-size:18px;line-height:1.5">${escapeHtml(event.titleZh)}</p>
+      <p style="margin:0 0 10px;color:#555750;font-size:16px;line-height:1.65">${escapeHtml(event.summaryEn)}</p>
+      <p style="margin:0 0 24px;color:#777970;font-size:14px;line-height:1.65">${escapeHtml(event.summaryZh)}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;border:1px solid #d9d7cf;background:#f8f7f2">
+        <tr><td style="padding:10px 12px;color:#777970;font-size:12px">Product / 产品</td><td style="padding:10px 12px;font-size:13px;font-weight:700">${escapeHtml(product)}</td></tr>
+        <tr><td style="padding:10px 12px;border-top:1px solid #e5e3dc;color:#777970;font-size:12px">Time / 时间</td><td style="padding:10px 12px;border-top:1px solid #e5e3dc;font-size:13px">${escapeHtml(occurredAt)}</td></tr>
+        <tr><td style="padding:10px 12px;border-top:1px solid #e5e3dc;color:#777970;font-size:12px">Confidence / 可信度</td><td style="padding:10px 12px;border-top:1px solid #e5e3dc;font-size:13px">${confidence}</td></tr>
+      </table>
+      <a href="${escapeHtml(sourceUrl)}" style="display:inline-block;background:#181916;color:#fff;text-decoration:none;padding:14px 20px;font-size:14px;font-weight:700">View original source / 查看原始信源 →</a>
+      <p style="margin:18px 0 0;color:#8a8b84;font-size:12px;line-height:1.6">Source / 信源：${escapeHtml(event.sourceAuthor)}</p>
+      <p style="margin:30px 0 0;font-size:12px"><a href="${escapeHtml(unsubscribeUrl)}" style="color:#777970">Unsubscribe / 退订</a></p>
+    `),
+    text: `${event.titleEn}\n${event.titleZh}\n\n${event.summaryEn}\n\n${event.summaryZh}\n\nProduct / 产品: ${product}\nTime / 时间: ${occurredAt}\nConfidence / 可信度: ${confidence}\nSource / 信源: ${event.sourceAuthor}\n${sourceUrl}\n\nUnsubscribe / 退订: ${unsubscribeUrl}`,
   };
 }
 
@@ -202,6 +311,35 @@ export async function sendWelcomeEmail(
       },
     },
     idempotencyKey: emailIdempotencyKey("welcome", confirmationToken),
+  });
+
+  return {
+    providerMessageId: typeof result.id === "string" ? result.id : null,
+  };
+}
+
+export async function sendAlertEmail(
+  email: string,
+  event: AlertEmailEvent,
+  urls: UnsubscribeUrls,
+  idempotencyKey: string,
+): Promise<EmailSendResult> {
+  const { from } = resendConfig();
+  const content = alertEmailContent(event, urls.unsubscribeUrl);
+
+  const result = await resendRequest("/emails", {
+    body: {
+      from,
+      to: [email],
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+      headers: {
+        "List-Unsubscribe": `<${urls.oneClickUnsubscribeUrl}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    },
+    idempotencyKey,
   });
 
   return {

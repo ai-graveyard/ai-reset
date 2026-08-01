@@ -60,6 +60,8 @@ Claude Code resets are not covered yet — there is no equivalent free source fo
 
 A newly ingested event reaches the timeline on the next cache revalidation, within about a minute. The scheduler cannot bust the cache itself, because `revalidateTag` needs a request context.
 
+Publishing an event and queuing its subscriber alerts happen in the same SQLite transaction. After each ingestion pass, the notification worker sends queued alerts through Resend, uses a stable idempotency key per event and subscriber, and retries temporary failures up to three times. On startup it also recovers missing deliveries for automatically ingested events published within the previous 24 hours, while excluding people who subscribed after the event.
+
 To force a pass on demand — a backfill, or checking the pipeline after changing it — set `AI_RESET_INGEST_SECRET` and use the route, which does invalidate the timeline immediately:
 
 ```bash

@@ -413,7 +413,7 @@ export type RecentResetEvent = {
   email_sent: boolean;
 };
 
-// One cell of the reset map: a single UTC calendar day.
+// One cell of the reset map: a single UTC+8 calendar day.
 export type ResetMapDay = {
   date: string;
   count: number;
@@ -426,20 +426,34 @@ const TIMELINE_EVENT_LIMIT = 6;
 
 export const PUBLISHED_EVENTS_CACHE_TAG = "published-events";
 
-function utcDayKey(value: Date) {
-  return value.toISOString().slice(0, 10);
+const DISPLAY_TIME_ZONE = "Asia/Shanghai";
+const DISPLAY_TIME_ZONE_OFFSET_HOURS = 8;
+const DISPLAY_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: DISPLAY_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function displayDayKey(value: Date) {
+  const parts = DISPLAY_DATE_FORMATTER.formatToParts(value);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-// The map counts whole UTC calendar days, so the totals next to it come from the
+// The map counts whole UTC+8 calendar days, so the totals next to it come from the
 // same buckets rather than a rolling -30/-7 day window.
 function buildDayKeys(days: number) {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  // Use a UTC date as a stable stand-in for the UTC+8 date key. Calendar-day
+  // arithmetic is then independent of the server's local timezone.
+  const today = new Date(`${displayDayKey(new Date())}T00:00:00Z`);
 
   return Array.from({ length: days }, (_, index) => {
     const day = new Date(today);
     day.setUTCDate(day.getUTCDate() - (days - 1 - index));
-    return utcDayKey(day);
+    return displayDayKey(day);
   });
 }
 
@@ -466,7 +480,10 @@ export async function getRecentResetSummary() {
     WHERE events.published_at IS NOT NULL
       AND events.status IN ('confirmed', 'high_confidence', 'corrected')
       AND events.event_type = 'RESET_NOW'
-      AND julianday(events.occurred_at) >= julianday(date('now', ?))
+      AND julianday(events.occurred_at) >= julianday(
+        datetime('now', '+${DISPLAY_TIME_ZONE_OFFSET_HOURS} hours', 'start of day',
+          '-${DISPLAY_TIME_ZONE_OFFSET_HOURS} hours', ?)
+      )
     ORDER BY events.occurred_at DESC, events.created_at DESC
   `).all(`-${RESET_MAP_DAYS - 1} days`) as Array<
     Omit<RecentResetEvent, "email_sent"> & { email_sent: number }
@@ -487,7 +504,7 @@ export async function getRecentResetSummary() {
       continue;
     }
 
-    const bucket = buckets.get(utcDayKey(occurredAt));
+    const bucket = buckets.get(displayDayKey(occurredAt));
     if (!bucket) {
       continue;
     }

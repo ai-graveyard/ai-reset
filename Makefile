@@ -104,9 +104,6 @@ deploy-ci:
 		docker rm -f "$$PREVIOUS_CONTAINER"
 	fi
 	docker ps --filter "name=^/$(CONTAINER_NAME)$$"
-	echo "Pruning unused Docker images and build data..."
-	docker image prune -f || true
-	docker builder prune -f || true
 
 ingest:
 	test -f .env || { echo "Missing .env in $$(pwd)"; exit 1; }

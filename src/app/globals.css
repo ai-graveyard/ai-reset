@@ -1160,6 +1160,12 @@ main {
   line-height: 0.85;
 }
 
+.timeline-clock {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
 .timeline-time small {
   font-size: 8px;
   letter-spacing: 0.08em;
@@ -2064,6 +2070,10 @@ main {
 
   .timeline-time strong {
     font-size: 27px;
+  }
+
+  .timeline-clock {
+    font-size: 9px;
   }
 
   .timeline-event-main {

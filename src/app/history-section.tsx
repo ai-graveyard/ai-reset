@@ -9,7 +9,8 @@ import {
 } from "@/lib/db/repository";
 import { LocalizedText } from "./localized-text";
 
-const DISPLAY_TIME_ZONE = "UTC";
+const DISPLAY_TIME_ZONE = "Asia/Shanghai";
+const DISPLAY_TIME_ZONE_LABEL = "UTC+8";
 
 // Monday-first, matching the weekday header row of the reset map.
 const WEEKDAYS = [
@@ -146,7 +147,7 @@ function ResetMap({ days }: { days: ResetMapDay[] }) {
           <LocalizedText en={`LAST ${RESET_MAP_DAYS} DAYS`} zh={`近 ${RESET_MAP_DAYS} 天`} />
         </span>
         <span className="reset-map-range">
-          {mapRangeLabel(days)} · {DISPLAY_TIME_ZONE}
+          {mapRangeLabel(days)} · {DISPLAY_TIME_ZONE_LABEL}
         </span>
       </div>
 
@@ -197,10 +198,12 @@ function ResetEvent({ event }: { event: RecentResetEvent }) {
   return (
     <article className="timeline-event">
       <time className="timeline-time" dateTime={event.occurred_at}>
-        <strong>{formatTime(event.occurred_at)}</strong>
-        <span className="lang-en" lang="en">{formatDate(event.occurred_at, "en-US")}</span>
-        <span className="lang-zh" lang="zh-CN">{formatDate(event.occurred_at, "zh-CN")}</span>
-        <small>{DISPLAY_TIME_ZONE}</small>
+        <strong className="timeline-date">
+          <span className="lang-en" lang="en">{formatDate(event.occurred_at, "en-US")}</span>
+          <span className="lang-zh" lang="zh-CN">{formatDate(event.occurred_at, "zh-CN")}</span>
+        </strong>
+        <span className="timeline-clock">{formatTime(event.occurred_at)}</span>
+        <small>{DISPLAY_TIME_ZONE_LABEL}</small>
       </time>
 
       <span className="timeline-marker" aria-hidden="true" />
